@@ -38,11 +38,15 @@ end
 
 
 module ExtendedDownloadGuardianExtension
-  def can_export_entity?(entity, *args)
+  def can_export_entity?(entity, entity_id = nil, args = nil)
     if entity == "user_archive" || entity == 'admin_user_archive'
       return false unless @user
 
       if entity == 'user_archive'
+        # Core passes the archive owner's id (e.g. latest_user_archive): only the
+        # owner and admins may reach another user's archive.
+        return false if entity_id.present? && entity_id.to_i != @user.id && !is_admin?
+
         if SiteSetting.legal_extended_user_download
           return true if admin_extended_user_download
           has_not_created_export_today
